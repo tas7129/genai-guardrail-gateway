@@ -564,11 +564,16 @@ _CODE_LINE = re.compile(
         |.*=>.*
         |(?:if|for|while)\s.*[:{]\s*$
         |\w+\s*=\s*.+\(.*\)\s*$
+        |\w+(?:\.\w+)+\s*=[^=].*                  # attribute assignment: self.name = ...
+        |[A-Za-z_][\w.]*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*;?\s*$   # a call on its own line: print(...), obj.run()
     )""",
     re.VERBOSE,
 )
 _PROPRIETARY_CODE = re.compile(
     r"(?i)copyright\s*(?:\(c\)|©)?\s*(?:\d{4}\s*)?nimbus|nimbus\.internal|proprietary|@nimbus\b|com\.nimbus\."
+    # ownership / confidentiality markers next to code (incl. the common typo "cinfidential")
+    r"|\b(?:company|companys|company's|our|internal|in-house|private|client)\s+(?:source\s*)?(?:code|codebase|repo(?:sitory)?)\b"
+    r"|\bc[io]nfidential\b|\binternal[\s-]+only\b|\btrade\s+secrets?\b|\ball\s+rights\s+reserved\b"
 )
 SOURCE_CODE_MIN_LINES = 8
 
@@ -839,7 +844,7 @@ def _source_code_findings(text: str, source: str, is_code_file: bool = False) ->
     lines = [ln for ln in text.split("\n") if ln.strip()]
     code_lines = sum(1 for ln in lines if _CODE_LINE.match(ln))
     proprietary = bool(_PROPRIETARY_CODE.search(text))
-    if (code_lines >= SOURCE_CODE_MIN_LINES) or (proprietary and code_lines >= 2):
+    if (code_lines >= SOURCE_CODE_MIN_LINES) or (proprietary and code_lines >= 2) or (is_code_file and code_lines >= 3):
         detail = "%d code lines%s" % (code_lines, ", proprietary marker" if proprietary else "")
         return [Finding("SOURCE_CODE_BLOCK", source=source, detail=detail, extra={"lines": code_lines},
                         method="code-structure heuristic", confidence=0.85)]

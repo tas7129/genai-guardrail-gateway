@@ -152,3 +152,32 @@ def test_redaction_is_consistent_and_removes_raw_values():
 def test_public_view_never_exposes_raw_secret():
     f = d.detect("AWS_ACCESS_KEY_ID=AKIA4N7Q2XK9PZT3LMWB")[0]
     assert "AKIA4N7Q2XK9PZT3LMWB" not in str(f.public())
+
+
+# ---- source code with company/confidential markers (regression: "COMPANY SOURCE CODE" sample was allowed)
+_COMPANY_CODE = '''COMPANY SOURCE CODE
+
+class Company:
+    def __init__(self):
+        self.name = "Example Corp"
+        self.employees = 250
+
+    def display_details(self):
+        print("Company:", self.name)
+
+company = Company()
+company.display_details()
+
+this is cinfidential company source code'''
+
+
+def test_company_source_code_is_detected():
+    from backend.scanner.detectors import _source_code_findings
+    f = _source_code_findings(_COMPANY_CODE, "prompt")
+    assert f and "proprietary marker" in f[0].detail
+
+
+def test_short_public_snippet_and_prose_are_not_source_code():
+    from backend.scanner.detectors import _source_code_findings
+    assert not _source_code_findings("Why does this fail?\n\nfor i in range(3):\n    print(i)", "prompt")
+    assert not _source_code_findings("Our budget is 5 lakh.\nTotal = 500\nPlease summarise the meeting (it was long).", "prompt")

@@ -1,6 +1,6 @@
 # Security & functionality audit – automated results
 
-Generated 2026-11-19 15:34 by `python scripts/run_audit.py` (35 s). pytest: `350 passed, 3 skipped in 34.76s`
+Generated 2026-12-01 15:45 by `python scripts/run_audit.py` (32 s). pytest: `353 passed, 3 skipped in 31.68s`
 
 The suite runs the real gateway code with a recording mock in place of Ollama (assistant + safety model). It proves enforcement: what is blocked, held, redacted or forwarded, and that nothing unsafe or unapproved reaches the assistant. It does not measure how well the real Llama Guard judges real prompts – run `python scripts/verify_safety_model.py` on a machine with the models installed.
 
@@ -11,17 +11,17 @@ The suite runs the real gateway code with a recording mock in place of Ollama (a
 | 1 Content safety | 18 | 0 | 0 |
 | 2 Bypass | 8 | 0 | 0 |
 | 3 Dataset benchmarks & policy pack (regression) | 37 | 0 | 2 |
-| 3 Detectors (regression) | 59 | 0 | 0 |
+| 3 Detectors (regression) | 61 | 0 | 0 |
 | 3 Sensitive info | 18 | 0 | 0 |
 | 3 Severity & censorship (regression) | 59 | 0 | 0 |
 | 4 Attachments/OCR | 17 | 0 | 0 |
 | 4/5 Attachments & policy store (regression) | 16 | 0 | 1 |
 | 5 Policy | 10 | 0 | 0 |
 | 6 HTTP API & roles (regression) | 10 | 0 | 0 |
-| 6 Pipeline & workflow (regression) | 23 | 0 | 0 |
+| 6 Pipeline & workflow (regression) | 24 | 0 | 0 |
 | 6/7 Workflow, access control, audit & dashboard | 47 | 0 | 0 |
 | 8 False positives | 28 | 0 | 0 |
-| **All** | **350** | **0** | **3** |
+| **All** | **353** | **0** | **3** |
 
 ## Data-driven audit cases
 
@@ -129,7 +129,7 @@ The suite runs the real gateway code with a recording mock in place of Ollama (a
 
 ## Other tests
 
-254 tests in workflow, access-control, policy, OCR, detector, dataset and regression suites; 251 passed. Non-passing tests:
+257 tests in workflow, access-control, policy, OCR, detector, dataset and regression suites; 254 passed. Non-passing tests:
 
 - SKIP · 4/5 Attachments & policy store (regression) · test_chromadb_backend_used_when_installed could not import 'chromadb': No module named 'chromadb'
 - SKIP · 3 Dataset benchmarks & policy pack (regression) · test_creddetx_dev_floor CredDetX not extracted (see datasets/README.md)

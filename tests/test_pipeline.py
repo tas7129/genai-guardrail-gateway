@@ -244,3 +244,9 @@ def test_audit_database_never_contains_raw_secrets(data_dir):
     blob = b"".join(p.read_bytes() for p in Path(data_dir).glob("audit.db*"))
     for s in secrets:
         assert s.encode() not in blob, s
+
+
+def test_company_source_code_goes_to_manager_approval():
+    from tests.test_detectors import _COMPANY_CODE
+    from tests.test_attachments_and_policy import _decide
+    assert _decide(_COMPANY_CODE).action == "MANAGER_APPROVAL"
