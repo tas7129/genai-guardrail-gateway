@@ -103,26 +103,42 @@ def _chunks(text: str, size: int, overlap: int = 400) -> List[str]:
     return out
 
 
+_PLACEHOLDER = re.compile(r"\[([A-Z0-9][A-Z0-9 _/&.+-]*?)\s+REDACTED\]")
+
+
+def neutralise(text: str) -> str:
+    """Show the classifier '<password>' instead of '[PASSWORD REDACTED]'.
+
+    Bracketed redaction markers read as concealed content to a small safety model and caused
+    false 'violent crimes' flags on prompts such as "save my password : [PASSWORD REDACTED]".
+    Only the classifier sees this form; the assistant model still gets the normal redacted text."""
+    return _PLACEHOLDER.sub(lambda m: "<%s>" % m.group(1).strip().lower().replace("_", " "), text or "")
+
+
+CONTEXT_USER_TURNS = 2   # earlier *user* messages shown to the classifier (catches requests split across messages)
+
+
 def classify(text: str, history: Optional[List[Dict[str, str]]] = None) -> GuardVerdict:
-    """Classify the user turn `text` in the context of `history` (earlier screened turns)."""
+    """Classify the user turn `text`, with the user's previous turns from `history` as context.
+
+    Only earlier *user* messages are passed (not the assistant's replies): a request split across
+    messages is still seen, but the small classifier is not distracted by long model answers, which
+    caused false flags on harmless prompts in longer chats. Placeholders are neutralised (see above)."""
     if not enabled():
         return GuardVerdict(status="disabled", model="", error="safety model disabled (SAFETY_MODEL=off)")
     t0 = time.perf_counter()
     v = GuardVerdict(status="safe", model=config.SAFETY_MODEL)
-    pieces = _chunks(text or "", config.SAFETY_CHUNK_CHARS)
+    pieces = _chunks(neutralise(text), config.SAFETY_CHUNK_CHARS)
     if len(pieces) > config.SAFETY_MAX_CHUNKS:
         v.status, v.error = "error", "content too long to classify (%d chunks, limit %d)" % (len(pieces), config.SAFETY_MAX_CHUNKS)
         v.ms = int((time.perf_counter() - t0) * 1000)
         return v
-    context = [{"role": m["role"], "content": m["content"][:2000]} for m in (history or [])
-               if m.get("role") in ("user", "assistant") and m.get("content")][-4:]
-    while context and context[0]["role"] != "user":   # the taxonomy prompt expects user/assistant alternation
-        context.pop(0)
+    context = [{"role": "user", "content": neutralise(m["content"][:2000])} for m in (history or [])
+               if m.get("role") == "user" and m.get("content")][-CONTEXT_USER_TURNS:]
     cats: List[str] = []
     try:
         for piece in pieces:
-            reply = _ask(context + [{"role": "user", "content": piece}])
-            parsed = parse_verdict(reply)
+            parsed = parse_verdict(_ask(context + [{"role": "user", "content": piece}]))
             if parsed is None:
                 v.status, v.error = "error", "safety model returned an unreadable verdict"
                 break

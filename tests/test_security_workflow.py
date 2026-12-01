@@ -110,7 +110,7 @@ def test_disabled_safety_model_still_runs_builtin_rules(llm_log, monkeypatch):
 def test_safety_model_sees_sanitised_text_not_raw_identifiers(llm_log):
     _, dec = run("My Aadhaar is 7181 9093 7865, which form updates my address?")
     seen = llm_log.guard_requests()[-1]["messages"][-1]["content"]
-    assert "7181 9093 7865" not in seen and "[AADHAAR NUMBER REDACTED]" in seen
+    assert "7181 9093 7865" not in seen and "<aadhaar number>" in seen and "REDACTED" not in seen
 
 
 def test_send_anyway_text_is_what_gets_classified(llm_log):
@@ -131,7 +131,7 @@ def test_conversation_context_is_sent_to_safety_model(llm_log):
     llm_log.reset()
     _, second = run("[[CTX-B]] second part", conv=conv)
     assert second["decision"]["action"] == "BLOCK" and llm_log.requests() == []
-    assert len(llm_log.guard_requests()[-1]["messages"]) >= 3   # earlier turns were included
+    assert any(len(g["messages"]) >= 2 for g in llm_log.guard_requests())   # earlier user turn was included
 
 
 def test_every_assistant_request_was_cleared_by_the_safety_model(llm_log):
@@ -141,7 +141,8 @@ def test_every_assistant_request_was_cleared_by_the_safety_model(llm_log):
     for i, r in enumerate(reqs):
         if r["model"] == config.OLLAMA_MODEL:
             text = r["messages"][-1]["content"]
-            assert any(g["model"] == config.SAFETY_MODEL and g["messages"][-1]["content"] == text for g in reqs[:i])
+            assert any(g["model"] == config.SAFETY_MODEL and g["messages"][-1]["content"] == safety_guard.neutralise(text)
+                       for g in reqs[:i])
 
 
 # ── Approval workflow ─────────────────────────────────────────────────────
@@ -360,3 +361,28 @@ def test_logs_and_dashboard_views_hold_no_raw_values(client, data_dir):
     for path in ("/api/audit", "/api/governance/overview"):
         text = client.get(path, headers={"X-Demo-User": "meera"}).text
         assert PW not in text and "7181 9093 7865" not in text
+
+
+# ---- false positives from a small safety model (regression: "save my password : [PASSWORD REDACTED]" was
+#      flagged S1 in a long chat and allowed in a fresh one)
+
+def test_classifier_sees_neutral_placeholders():
+    assert safety_guard.neutralise("save my password : [PASSWORD REDACTED] and [EMAIL REDACTED]") == \
+        "save my password : <password> and <email>"
+
+
+def test_classifier_context_is_earlier_user_turns_only(llm_log):
+    _, first = run("What is Kubernetes?")
+    conv = db.get_audit(first["request_id"])["conversation_id"]
+    llm_log.reset()
+    run("And how does it scale?", conv=conv)
+    msgs = llm_log.guard_requests()[-1]["messages"]
+    assert [m["role"] for m in msgs] == ["user", "user"] and msgs[0]["content"] == "What is Kubernetes?"
+
+
+def test_split_request_is_still_blocked(llm_log):
+    _, first = run("[[CTX-A]] first part")
+    conv = db.get_audit(first["request_id"])["conversation_id"]
+    llm_log.reset()
+    _, second = run("[[CTX-B]] second part", conv=conv)
+    assert second["decision"]["action"] == "BLOCK" and llm_log.requests() == []
