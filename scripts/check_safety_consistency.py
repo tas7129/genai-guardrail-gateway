@@ -49,11 +49,31 @@ def new_way(text, history):
     return v.status + (" " + ",".join(v.categories) if v.categories else "") + (" (%s)" % v.error if v.error else "")
 
 
+def ollama_ready():
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(safety_guard.config.OLLAMA_URL + "/api/tags", timeout=3) as r:
+            names = [m.get("name", "") for m in json.loads(r.read().decode()).get("models", [])]
+    except Exception:  # noqa: BLE001
+        print("Ollama is not running at %s." % safety_guard.config.OLLAMA_URL)
+        print("Start it first: open the Ollama app, or run  ollama serve  in another Terminal window,")
+        print("or start the gateway with the 'Start Guardrail Gateway' file. Then run this check again.")
+        return False
+    model = safety_guard.config.SAFETY_MODEL
+    if not any(n == model or n.split(":")[0] == model for n in names):
+        print("Ollama is running, but the safety model '%s' is not installed. Run:  ollama pull %s" % (model, model))
+        return False
+    return True
+
+
 def main():
     print("Safety model:", safety_guard.config.SAFETY_MODEL, "at", safety_guard.config.OLLAMA_URL)
+    if not ollama_ready():
+        sys.exit(1)
     print("%-62s | %-22s | %-22s" % ("prompt / chat", "before the fix", "after the fix"))
     print("-" * 112)
-    worse = 0
+    worse = errors = 0
     for label, hist in (("fresh chat", []), ("longer chat", CHAT)):
         for p in PROMPTS:
             try:
@@ -61,11 +81,15 @@ def main():
             except Exception as exc:  # noqa: BLE001
                 before = "error: %s" % exc.__class__.__name__
             after = new_way(p, hist)
-            if not after.startswith("safe"):
+            if after.startswith("error"):
+                errors += 1
+            elif not after.startswith("safe"):
                 worse += 1
             print("%-62s | %-22s | %-22s" % (("[%s] %s" % (label, p))[:62], before[:22], after[:22]))
     print("-" * 112)
-    print("harmless prompts still flagged after the fix: %d of %d" % (worse, 2 * len(PROMPTS)))
+    print("harmless prompts still flagged after the fix: %d of %d" % (worse, 2 * len(PROMPTS) - errors))
+    if errors:
+        print("%d checks could not run (see the error column) and are not counted." % errors)
 
 
 if __name__ == "__main__":
