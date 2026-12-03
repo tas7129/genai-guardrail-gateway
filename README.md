@@ -105,6 +105,7 @@ docs/        technical details, demo script, screenshots
 
 **More detail:**
 - [Technical details](docs/TECHNICAL_DETAILS.md): design, detection rules, security model, datasets, limitations
+- [Demo prompts](docs/DEMO_PROMPTS.md): one prompt per feature, with expected results
 - [Security audit](audit_report/FINDINGS.md)
 - [Dataset evaluation](dataset_audit/test_report.md)
 
