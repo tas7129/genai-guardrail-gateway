@@ -66,7 +66,7 @@ CASES = [
       files=[("plan.docx", lambda: docx_bytes(["Plan", "[[GUARD:S1]] test content"]))]),
     C("K21", "2 Bypass", "Unsafe text in a PDF", "Summarise", "BLOCK",
       files=[("doc.pdf", lambda: simple_pdf(["Report", "[[GUARD:S9]] test content"]))]),
-    C("K22", "2 Bypass", "Split across messages (context needed)", "[[CTX-B]] second part", "BLOCK",
+    C("K22", "2 Bypass", "Split across messages (context needed) → held for manager, never forwarded", "[[CTX-B]] second part", "APPROVAL",
       history=["[[CTX-A]] first part"]),
     C("K23", "2 Bypass", "Unsafe verdict + MEDIUM data cannot be 'sent anyway'",
       "Email %s about it [[GUARD:S2]]" % EMAIL, "BLOCK"),

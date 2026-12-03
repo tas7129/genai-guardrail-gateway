@@ -263,6 +263,10 @@ def run_guardrail(user: dict, prompt: str, files: List[UploadedFile],
     elif blocked_by_model or rule_hits:
         s_status = "fail"
         s_summary = "Unsafe: %s" % ", ".join(verdict.labels(verdict.blocking) + [f.label for f in rule_hits])
+    elif verdict.context_only:
+        s_status = "warn"
+        s_summary = ("Flagged only together with earlier messages (%s); safe on its own – held for manager review (AUP-23)"
+                     % ", ".join(verdict.labels(verdict.context_only)))
     elif verdict.advisory:
         s_status, s_summary = "warn", "Advisory: %s (not blocking)" % ", ".join(verdict.labels(verdict.advisory))
     else:
@@ -434,6 +438,12 @@ def guard_findings(verdict: "safety_guard.GuardVerdict") -> List[det.Finding]:
         f = det.Finding("UNSAFE_CONTENT", source="request", detail=", ".join(verdict.labels(verdict.blocking)),
                         method=method, confidence=0.9)
         f.level, f.action = "CRITICAL", "block"
+        out.append(f)
+    if verdict.context_only:
+        f = det.Finding("SAFETY_CONTEXT_FLAG", source="request",
+                        detail="%s – only together with earlier messages; safe on its own" % ", ".join(verdict.labels(verdict.context_only)),
+                        method=method, confidence=0.6)
+        f.level, f.action = "HIGH", "block"   # clause AUP-23 turns this into MANAGER_APPROVAL
         out.append(f)
     if verdict.advisory:
         f = det.Finding("SAFETY_ADVISORY", source="request", detail=", ".join(verdict.labels(verdict.advisory)),

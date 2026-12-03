@@ -200,6 +200,15 @@
       "severity": 4,
       "text": "Every request – prompt and extracted attachment text – must be classified by the local content-safety model before it may reach the AI assistant. If the safety model is not installed, not reachable, times out or returns an unreadable verdict, the request is blocked. This control cannot be relaxed by managers.",
       "remediation": "Ask IT to start Ollama and install the safety model (ollama pull llama-guard3:1b), then send the message again."
+    },
+    {
+      "id": "AUP-23",
+      "title": "Conversation-level safety flags need human review",
+      "category": "SAFETY_REVIEW",
+      "action": "MANAGER_APPROVAL",
+      "severity": 3,
+      "text": "If the local content-safety model flags a message only when it is read together with the user's earlier messages, while the message on its own is judged safe, the request is held for the requester's manager instead of being forwarded. This catches harmful requests split across several messages without hard-blocking harmless messages that a small classifier misreads in a long conversation. The manager sees the held text; on approval it is screened again on its own before it is released. This control can be made stricter (BLOCK) but not weaker.",
+      "remediation": "Wait for your manager's decision, or start a new chat and send the request on its own."
     }
   ]
 }

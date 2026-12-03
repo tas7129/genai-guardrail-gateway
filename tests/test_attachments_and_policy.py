@@ -71,7 +71,7 @@ def test_policy_store_has_all_clauses():
     from backend import config
     n = len(json.loads(config.POLICY_SEED_FILE.read_text(encoding="utf-8"))["clauses"])
     refs = policy_store.load_reference_clauses()
-    assert len(db.policy_all()) == n == 22                      # governing clauses (editable by admins)
+    assert len(db.policy_all()) == n == 23                      # governing clauses (editable by admins)
     assert info["clauses"] == n + len(refs) and len(refs) == 27  # + organisation policy pack (reference only)
 
 

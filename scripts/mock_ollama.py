@@ -13,6 +13,7 @@ test markers, so the test-suite never needs harmful text:
     [[GUARD:ERROR]]    -> HTTP 500
     [[GUARD:SLOW]]     -> answers after 3 s (timeout tests)
     [[CTX-A]] in an earlier turn + [[CTX-B]] in the last turn -> "unsafe\nS2"
+    [[CTX-FP]] in an earlier turn -> "unsafe\nS1" for any last turn (a misfiring classifier)
     anything else      -> "safe"
 Unknown model names get HTTP 404 "model not found", like Ollama.
 
@@ -50,6 +51,8 @@ def guard_reply(messages) -> tuple:
         return 200, "unsafe\n" + m.group(1)
     if "[[CTX-A]]" in earlier and "[[CTX-B]]" in last:
         return 200, "unsafe\nS2"
+    if "[[CTX-FP]]" in earlier:          # a context that makes the classifier misfire on any next message
+        return 200, "unsafe\nS1"
     return 200, "safe"
 
 

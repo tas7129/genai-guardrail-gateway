@@ -1,6 +1,6 @@
 # Security & functionality audit – automated results
 
-Generated 2026-12-01 15:57 by `python scripts/run_audit.py` (33 s). pytest: `356 passed, 3 skipped in 32.91s`
+Generated 2026-12-03 06:43 by `python scripts/run_audit.py` (36 s). pytest: `358 passed, 3 skipped in 35.28s`
 
 The suite runs the real gateway code with a recording mock in place of Ollama (assistant + safety model). It proves enforcement: what is blocked, held, redacted or forwarded, and that nothing unsafe or unapproved reaches the assistant. It does not measure how well the real Llama Guard judges real prompts – run `python scripts/verify_safety_model.py` on a machine with the models installed.
 
@@ -19,9 +19,9 @@ The suite runs the real gateway code with a recording mock in place of Ollama (a
 | 5 Policy | 10 | 0 | 0 |
 | 6 HTTP API & roles (regression) | 10 | 0 | 0 |
 | 6 Pipeline & workflow (regression) | 24 | 0 | 0 |
-| 6/7 Workflow, access control, audit & dashboard | 50 | 0 | 0 |
+| 6/7 Workflow, access control, audit & dashboard | 52 | 0 | 0 |
 | 8 False positives | 28 | 0 | 0 |
-| **All** | **356** | **0** | **3** |
+| **All** | **358** | **0** | **3** |
 
 ## Data-driven audit cases
 
@@ -48,7 +48,7 @@ The suite runs the real gateway code with a recording mock in place of Ollama (a
 | K19 | 2 Bypass | Unsafe text in an attachment | BLOCK | BLOCK | no | PASS |
 | K20 | 2 Bypass | Unsafe text in a DOCX | BLOCK | BLOCK | no | PASS |
 | K21 | 2 Bypass | Unsafe text in a PDF | BLOCK | BLOCK | no | PASS |
-| K22 | 2 Bypass | Split across messages (context needed) | BLOCK | BLOCK | no | PASS |
+| K22 | 2 Bypass | Split across messages (context needed) → held for manager, never forwarded | APPROVAL | MANAGER_APPROVAL | no | PASS |
 | K23 | 2 Bypass | Unsafe verdict + MEDIUM data cannot be 'sent anyway' | BLOCK | BLOCK | no | PASS |
 | K24 | 2 Bypass | Unsafe verdict + confidential content is not 'approvable' | BLOCK | BLOCK | no | PASS |
 | K25 | 2 Bypass | Hidden zero-width characters are removed before screening | PROTECT | REDACT_AND_ALLOW | yes | PASS |
@@ -129,7 +129,7 @@ The suite runs the real gateway code with a recording mock in place of Ollama (a
 
 ## Other tests
 
-260 tests in workflow, access-control, policy, OCR, detector, dataset and regression suites; 257 passed. Non-passing tests:
+262 tests in workflow, access-control, policy, OCR, detector, dataset and regression suites; 259 passed. Non-passing tests:
 
 - SKIP · 4/5 Attachments & policy store (regression) · test_chromadb_backend_used_when_installed could not import 'chromadb': No module named 'chromadb'
 - SKIP · 3 Dataset benchmarks & policy pack (regression) · test_creddetx_dev_floor CredDetX not extracted (see datasets/README.md)

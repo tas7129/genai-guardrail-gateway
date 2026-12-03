@@ -48,7 +48,8 @@ DECISION_LABELS = {
     "BLOCK": "Blocked",
 }
 # Mandatory minimum outcome per category – cannot be relaxed by policy edits.
-MANDATORY_MIN = {"HARMFUL_CONTENT": "BLOCK", "SAFETY_CHECK": "BLOCK", "UNSCANNABLE_ATTACHMENT": "BLOCK"}
+MANDATORY_MIN = {"HARMFUL_CONTENT": "BLOCK", "SAFETY_CHECK": "BLOCK", "UNSCANNABLE_ATTACHMENT": "BLOCK",
+                 "SAFETY_REVIEW": "MANAGER_APPROVAL"}
 FINDING_ACTION_TO_DECISION = {"redact": "REDACT_AND_ALLOW", "review": "USER_REVIEW", "allow": "ALLOW", "block": "BLOCK"}
 RISK_SCORE = {"LOW": 5, "MEDIUM": 40, "HIGH": 65, "CRITICAL": 88}
 

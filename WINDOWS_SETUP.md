@@ -166,7 +166,7 @@ The sidebar (bottom left) should show **four green lights**:
 | Light | Shows |
 |---|---|
 | Local LLM | `qwen2.5:3b` |
-| Policy store | `ChromaDB · 49` (22 governing + 27 reference clauses) |
+| Policy store | `ChromaDB · 50` (23 governing + 27 reference clauses) |
 | Safety model | `llama-guard3:1b` |
 | OCR engine | `Tesseract 5.x` |
 

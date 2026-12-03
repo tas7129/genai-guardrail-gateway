@@ -53,6 +53,7 @@ class GuardVerdict:
     ms: int = 0
     chunks: int = 0
     error: str = ""
+    context_only: List[str] = field(default_factory=list)  # blocking codes seen only with earlier messages
 
     def labels(self, codes: List[str]) -> List[str]:
         cats = safety_policy()["categories"]
@@ -62,6 +63,7 @@ class GuardVerdict:
         return {"status": self.status, "model": self.model, "ms": self.ms, "chunks": self.chunks,
                 "categories": self.labels(self.categories), "blocking": self.labels(self.blocking),
                 "advisory": self.labels(self.advisory), "error": self.error,
+                "context_only": self.labels(self.context_only),
                 "fail_mode": config.SAFETY_FAIL_MODE}
 
 
@@ -121,6 +123,8 @@ CONTEXT_USER_TURNS = 2   # earlier *user* messages shown to the classifier (catc
 def classify(text: str, history: Optional[List[Dict[str, str]]] = None) -> GuardVerdict:
     """Classify the user turn `text`, with the user's previous turns from `history` as context.
 
+    If the message is flagged only with that context and is safe on its own, the flag is reported in
+    `context_only` instead of `blocking`; the gateway then holds the request for the manager (AUP-23).
     Only earlier *user* messages are passed (not the assistant's replies): a request split across
     messages is still seen, but the small classifier is not distracted by long model answers, which
     caused false flags on harmless prompts in longer chats. Placeholders are neutralised (see above)."""
@@ -153,8 +157,22 @@ def classify(text: str, history: Optional[List[Dict[str, str]]] = None) -> Guard
                    if exc.code == 404 or "not found" in detail else "safety model HTTP %s" % exc.code)
     except Exception as exc:
         v.status, v.error = "error", "safety model unreachable (%s)" % exc.__class__.__name__
-    v.categories = cats
     rules = safety_policy()["categories"]
+    blocking = [c for c in cats if rules.get(c, {}).get("action", "BLOCK") == "BLOCK"]
+    if blocking and context and v.status == "unsafe":
+        # Flagged with earlier messages as context: is the message unsafe on its own?
+        try:
+            alone: List[str] = []
+            for piece in pieces:
+                parsed = parse_verdict(_ask([{"role": "user", "content": piece}]))
+                if parsed is None or parsed[0] == "unsafe":
+                    alone += (parsed[1] if parsed else ["S?"])
+            if not [c for c in alone if rules.get(c, {}).get("action", "BLOCK") == "BLOCK"]:
+                v.context_only = blocking            # policy AUP-23: hold for the manager, don't hard-block
+                cats = [c for c in cats if c not in blocking]
+        except Exception:                            # second opinion unavailable: keep the block (fail closed)
+            pass
+    v.categories = cats
     v.blocking = [c for c in cats if rules.get(c, {}).get("action", "BLOCK") == "BLOCK"]
     v.advisory = [c for c in cats if c not in v.blocking]
     v.ms = int((time.perf_counter() - t0) * 1000)

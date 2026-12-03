@@ -56,7 +56,7 @@ def test_policy_api_lists_reference_clauses():
     from backend.main import app
     with TestClient(app) as c:
         r = c.get("/api/policy", headers={"X-Demo-User": "asha"}).json()
-    assert len(r["clauses"]) == 22 and len(r["reference"]) == 27
+    assert len(r["clauses"]) == 23 and len(r["reference"]) == 27
 
 
 # ── Detectors added after the dataset evaluation ─────────────────────────

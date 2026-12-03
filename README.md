@@ -79,7 +79,7 @@ For manual and Windows setup, see [WINDOWS_SETUP.md](WINDOWS_SETUP.md).
 | Frontend | HTML, CSS, vanilla JS. No build step; works offline |
 | Gateway | Python, Starlette, Uvicorn; streams real screening steps live |
 | Local models | Ollama: **Qwen 2.5 3B** (assistant) + **Llama Guard 3 1B** (safety classifier) |
-| Policy | **ChromaDB**: 22 governing clauses + 27 reference clauses |
+| Policy | **ChromaDB**: 23 governing clauses + 27 reference clauses |
 | OCR | **Tesseract** (multi-pass: rotation, upscaling, contrast) |
 | Detection | 89 entity types: patterns, checksums (Luhn, Verhoeff), context rules |
 | Storage | **SQLite** audit log; Fernet-encrypted approval vault; HMAC-signed forward tickets |

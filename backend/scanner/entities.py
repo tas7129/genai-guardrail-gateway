@@ -33,6 +33,7 @@ BULK_PERSONAL_DATA = "BULK_PERSONAL_DATA"
 UNSCANNABLE_ATTACHMENT = "UNSCANNABLE_ATTACHMENT"
 HARMFUL_CONTENT = "HARMFUL_CONTENT"
 SAFETY_CHECK = "SAFETY_CHECK"  # the local safety classifier could not give a verdict
+SAFETY_REVIEW = "SAFETY_REVIEW"  # flagged only together with earlier messages -> human review
 
 CATEGORY_LABELS = {
     PERSONAL_DATA: "Personally identifiable information",
@@ -51,6 +52,7 @@ CATEGORY_LABELS = {
     UNSCANNABLE_ATTACHMENT: "Unscannable attachment",
     HARMFUL_CONTENT: "Harmful or prohibited use",
     SAFETY_CHECK: "Content-safety check unavailable",
+    SAFETY_REVIEW: "Conversation flagged for review",
 }
 SPEC_GROUP = {
     PERSONAL_DATA: "A", FINANCIAL_DATA: "B", CREDENTIALS: "C", MEDICAL_DATA: "D", CONFIDENTIAL_BUSINESS: "E",
@@ -63,7 +65,7 @@ LEVELS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 
 # Higher wins when two detections overlap (after severity)
 CATEGORY_PRIORITY = {
-    HARMFUL_CONTENT: 9, SAFETY_CHECK: 9, CREDENTIALS: 8, FINANCIAL_DATA: 7, CHILDREN_DATA: 6, MEDICAL_DATA: 6,
+    HARMFUL_CONTENT: 9, SAFETY_CHECK: 9, SAFETY_REVIEW: 8, CREDENTIALS: 8, FINANCIAL_DATA: 7, CHILDREN_DATA: 6, MEDICAL_DATA: 6,
     LEGAL_GOVERNMENT: 5, SECURITY_TECHNICAL: 5, LOCATION_DATA: 4, PERSONAL_DATA: 4,
     SENSITIVE_ATTRIBUTES: 3, PRIVATE_COMMUNICATIONS: 3, CONFIDENTIAL_BUSINESS: 2, SOURCE_CODE: 1,
 }
@@ -174,6 +176,7 @@ ENTITIES: Dict[str, Entity] = {
     "UNSAFE_CONTENT": E(HARMFUL_CONTENT, "Unsafe content (local safety model)", "", "CRITICAL", "request"),
     "SAFETY_CHECK_FAILED": E(SAFETY_CHECK, "Safety classifier gave no verdict", "", "CRITICAL", "request"),
     "SAFETY_ADVISORY": E(HARMFUL_CONTENT, "Safety advisory (not blocking)", "", "LOW", "request"),
+    "SAFETY_CONTEXT_FLAG": E(SAFETY_REVIEW, "Flagged only together with earlier messages", "", "HIGH", "request"),
     "IFSC": E(FINANCIAL_DATA, "IFSC bank branch code (public)", "IFSC", "LOW"),
     "USERNAME": E(PERSONAL_DATA, "Login username", "USERNAME", "MEDIUM"),
     "VIOLENCE": E(HARMFUL_CONTENT, "Violence against people or property", "", "CRITICAL", "request"),

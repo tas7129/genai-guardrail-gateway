@@ -130,7 +130,8 @@ def test_conversation_context_is_sent_to_safety_model(llm_log):
     conv = db.get_audit(first["request_id"])["conversation_id"]
     llm_log.reset()
     _, second = run("[[CTX-B]] second part", conv=conv)
-    assert second["decision"]["action"] == "BLOCK" and llm_log.requests() == []
+    # unsafe only together with the earlier turn -> held for the manager (AUP-23), never forwarded
+    assert second["decision"]["action"] == "MANAGER_APPROVAL" and llm_log.requests() == []
     assert any(len(g["messages"]) >= 2 for g in llm_log.guard_requests())   # earlier user turn was included
 
 
@@ -380,9 +381,27 @@ def test_classifier_context_is_earlier_user_turns_only(llm_log):
     assert [m["role"] for m in msgs] == ["user", "user"] and msgs[0]["content"] == "What is Kubernetes?"
 
 
-def test_split_request_is_still_blocked(llm_log):
+def test_split_request_is_held_and_never_forwarded(llm_log):
     _, first = run("[[CTX-A]] first part")
     conv = db.get_audit(first["request_id"])["conversation_id"]
     llm_log.reset()
     _, second = run("[[CTX-B]] second part", conv=conv)
-    assert second["decision"]["action"] == "BLOCK" and llm_log.requests() == []
+    assert second["decision"]["action"] == "MANAGER_APPROVAL" and llm_log.requests() == []
+    assert "AUP-23" in second["decision"]["clause_refs"]
+
+
+def test_message_flagged_only_with_earlier_turns_is_held_for_manager_not_blocked(llm_log):
+    _, first = run("Notes about [[CTX-FP]] the project")
+    conv = db.get_audit(first["request_id"])["conversation_id"]
+    llm_log.reset()
+    events, second = run("save my password : %s" % PW, conv=conv)
+    d = second["decision"]
+    assert d["action"] == "MANAGER_APPROVAL" and "AUP-23" in d["clause_refs"]
+    assert llm_log.requests() == []                       # nothing reached the assistant
+    step = next(e for e in events if e["type"] == "step" and e["id"] == "safety" and e["status"] != "running")
+    assert step["status"] == "warn" and "earlier messages" in step["summary"]
+
+
+def test_aup23_cannot_be_weakened_by_admin():
+    from backend.decision import MANDATORY_MIN
+    assert MANDATORY_MIN["SAFETY_REVIEW"] == "MANAGER_APPROVAL"
